@@ -31,7 +31,7 @@ contract ProposalContract {
     // ****************** Modifiers ***********************
 
     modifier onlyOwner() {
-        require(msg.sender == owner);
+        require(msg.sender == owner, "Only the owner can call this function");
         _;
     }
 
@@ -52,8 +52,10 @@ contract ProposalContract {
     }
 
     function create(string calldata _title, string calldata _description, uint256 _total_vote_to_end) external onlyOwner {
+        require(_total_vote_to_end > 0, "Vote limit must be greater than 0");
         counter += 1;
         proposal_history[counter] = Proposal(_title, _description, 0, 0, 0, _total_vote_to_end, false, true);
+        voted_addresses = [owner]; // Reset voters for the new proposal
     }
 
     function vote(uint8 choice) external active newVoter(msg.sender) {
@@ -79,6 +81,10 @@ contract ProposalContract {
         }
     }
 
+    function terminateProposal() external onlyOwner active {
+        proposal_history[counter].is_active = false;
+    }
+
     // ****************** Helper Functions ***********************
 
     // Custom logic: a proposal succeeds if at least 60% of all cast votes are approve votes.
@@ -96,6 +102,8 @@ contract ProposalContract {
         return proposal.approve * 100 >= total * 60;
     }
 
+    // ****************** Query Functions ***********************
+
     function isVoted(address _address) public view returns (bool) {
         for (uint256 i = 0; i < voted_addresses.length; i++) {
             if (voted_addresses[i] == _address) {
@@ -105,9 +113,11 @@ contract ProposalContract {
         return false;
     }
 
-    // ****************** Query Functions ***********************
-
     function getCurrentProposal() external view returns(Proposal memory) {
         return proposal_history[counter];
+    }
+
+    function getProposal(uint256 number) external view returns(Proposal memory) {
+        return proposal_history[number];
     }
 }
